@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Caelestia visual layer
+Comment=Stable Caelestia background and content overlay
+Exec=/home/deck/.local/bin/caelestia-autostart.sh
+Terminal=false
+X-KDE-autostart-phase=2
+X-KDE-autostart-after=panel
+OnlyShowIn=KDE;

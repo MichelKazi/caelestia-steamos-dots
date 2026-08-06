@@ -1,0 +1,13 @@
+# SteamOS base/runtime requirements (normally already present)
+upower
+networkmanager (nmcli)
+qt6-declarative / qdbus6
+fontconfig (fc-cache)
+
+# Bundled in this export
+quickshell 0.3
+Inter 4.1
+Material Icons Round
+
+# Optional external integration
+tailscale

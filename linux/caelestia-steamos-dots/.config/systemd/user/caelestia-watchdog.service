@@ -1,0 +1,12 @@
+[Unit]
+Description=Caelestia shell watchdog and KDE panel fallback
+After=plasma-workspace.target
+
+[Service]
+ExecStart=/home/deck/.local/bin/caelestia-watchdog.sh
+Restart=always
+RestartSec=2
+Environment=PATH=/home/deck/.local/bin:/usr/bin:/bin
+
+[Install]
+WantedBy=default.target

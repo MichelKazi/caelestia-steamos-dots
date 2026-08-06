@@ -1,0 +1,68 @@
+#!/usr/bin/python3
+"""Virtual-keyboard injector for the Caelestia terminal-keys toolbar.
+
+Reads one command per line on stdin and injects key events through /dev/uinput,
+which sits *below* the Wayland compositor -- so events land in whatever window
+currently has focus. That is the whole point: the toolbar itself must never take
+keyboard focus (its layer-shell window uses WlrKeyboardFocus.None), so there is
+no Wayland client to send keys to. uinput sidesteps that entirely.
+
+The device is created once and held open. Creating a uinput device per keypress
+costs ~200ms while the compositor enumerates the new hardware, and drops the
+first event often enough to be useless.
+
+Protocol (one per line):
+    tap  <key> [key...]     press+release a chord, e.g. `tap leftctrl a`
+    quit
+Unknown keys are ignored with a message on stderr rather than killing the daemon.
+"""
+import sys
+import time
+
+from evdev import UInput, ecodes as e
+
+# libinput has to notice and open the new device before it will forward anything.
+# Without this the first events after startup are silently dropped.
+SETTLE_SECONDS = 0.6
+
+# Only what the toolbar can send. Deliberately not the full keymap: this device
+# is always present, and a smaller capability set is a smaller blast radius.
+KEYS = {
+    "esc": e.KEY_ESC, "tab": e.KEY_TAB, "enter": e.KEY_ENTER,
+    "up": e.KEY_UP, "down": e.KEY_DOWN, "left": e.KEY_LEFT, "right": e.KEY_RIGHT,
+    "home": e.KEY_HOME, "end": e.KEY_END, "pgup": e.KEY_PAGEUP, "pgdn": e.KEY_PAGEDOWN,
+    "leftctrl": e.KEY_LEFTCTRL, "leftalt": e.KEY_LEFTALT, "leftshift": e.KEY_LEFTSHIFT,
+    "a": e.KEY_A, "c": e.KEY_C, "d": e.KEY_D, "l": e.KEY_L, "r": e.KEY_R,
+    "u": e.KEY_U, "v": e.KEY_V, "w": e.KEY_W, "z": e.KEY_Z,
+    "slash": e.KEY_SLASH, "minus": e.KEY_MINUS,
+}
+
+
+def main() -> int:
+    cap = {e.EV_KEY: sorted(set(KEYS.values()))}
+    with UInput(cap, name="caelestia-termkeys", version=1) as ui:
+        time.sleep(SETTLE_SECONDS)
+        print("ready", flush=True)
+        for line in sys.stdin:
+            parts = line.split()
+            if not parts:
+                continue
+            if parts[0] == "quit":
+                break
+            if parts[0] != "tap":
+                continue
+            codes = [KEYS[k] for k in parts[1:] if k in KEYS]
+            if len(codes) != len(parts) - 1:
+                print(f"unknown key in: {line.strip()}", file=sys.stderr, flush=True)
+                continue
+            for c in codes:                 # modifiers first, in the order given
+                ui.write(e.EV_KEY, c, 1)
+            ui.syn()
+            for c in reversed(codes):
+                ui.write(e.EV_KEY, c, 0)
+            ui.syn()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

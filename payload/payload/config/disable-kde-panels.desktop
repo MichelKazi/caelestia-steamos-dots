@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Disable KDE Panels for Caelestia
+Comment=Keep the native Plasma panels hidden while Caelestia is active
+Exec=/home/deck/.local/bin/disable-kde-panels.sh
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2
+NoDisplay=true
